@@ -63,6 +63,7 @@
   const edInner = document.getElementById('ed-inner');
   const edHl = document.getElementById('ed-hl');
   const edBody = document.getElementById('ed-body');
+  const SHOW_EDITOR = false;
 
   // Масштабирование сцены под окно (9:16 целиком, по центру)
   function fitStage() {
@@ -327,8 +328,8 @@
   function buildBackground() {
     const g = bgCanvas.getContext('2d');
     g.setTransform(K, 0, 0, K, 0, 0);
-    // базовый радиальный градиент: центр (238, 350) — (46,15,27), r≈235 — (34,11,22), углы — (21,9,17)
-    const rg = g.createRadialGradient(238, 350, 0, 238, 350, 430);
+    // базовый радиальный градиент по центру розы
+    const rg = g.createRadialGradient(ROSE.cx, ROSE.cy, 0, ROSE.cx, ROSE.cy, 470);
     rg.addColorStop(0.00, 'rgb(46,15,27)');
     rg.addColorStop(0.20, 'rgb(42,14,26)');
     rg.addColorStop(0.42, 'rgb(37,12,23)');
@@ -338,12 +339,12 @@
     g.fillStyle = rg;
     g.fillRect(0, 0, W, H);
 
-    // лёгкая вертикальная вуаль: к низу чуть темнее
+    // мягкая симметричная вертикальная вуаль
     const vg = g.createLinearGradient(0, 0, 0, H);
-    vg.addColorStop(0, 'rgba(10,3,8,0.12)');
-    vg.addColorStop(0.18, 'rgba(10,3,8,0)');
-    vg.addColorStop(0.72, 'rgba(10,3,8,0)');
-    vg.addColorStop(1, 'rgba(8,3,8,0.55)');
+    vg.addColorStop(0, 'rgba(10,3,8,0.18)');
+    vg.addColorStop(0.22, 'rgba(10,3,8,0)');
+    vg.addColorStop(0.78, 'rgba(10,3,8,0)');
+    vg.addColorStop(1, 'rgba(8,3,8,0.20)');
     g.fillStyle = vg;
     g.fillRect(0, 0, W, H);
   }
@@ -488,7 +489,7 @@
   }
   const GOLDEN_ANGLE = 2.399963229728653; // 137.508°
   const ROSE = {
-    scale: 162, cx: 232, cy: 344,
+    scale: 162, cx: 237, cy: 438,
     pitch: 1.15, dist: 7.5,
     // Свет в view-space: сверху-слева-спереди (живой градиент от светлой левой стороны к рубиновой правой)
     light: norm3([-0.42, 0.36, 0.83]),
@@ -1168,7 +1169,7 @@
     const spanX = Math.max(1, xmax - xmin);
     for (const c of cells) {
       const nx = (c.x - xmin) / spanX;          // 0 слева .. 1 справа
-      const ny = (c.y - 170) / 340;
+      const ny = (c.y - (ROSE.cy - 174)) / 340;
       const organic = (dvRnd() - 0.5) * 0.24 + 0.06 * Math.sin(ny * 7.5 + nx * 3.0);
       const delay = DELAY_MAX * Math.pow(1 - nx, 0.85) + organic;
       const vx = 12 + 52 * (1 - nx) + (dvRnd() - 0.5) * 34;
@@ -1401,7 +1402,7 @@
 
     // HTML-слои
     updateTitle(t);
-    updateEditor(t);
+    if (SHOW_EDITOR) updateEditor(t);
   }
 
   function mainLoop(now) {
