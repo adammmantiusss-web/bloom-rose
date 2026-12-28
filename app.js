@@ -65,31 +65,67 @@
   const edBody = document.getElementById('ed-body');
   const SHOW_EDITOR = false;
 
+  // Telegram WebApp SDK (если страница открыта как Mini App внутри Telegram)
+  const tg = (window.Telegram && window.Telegram.WebApp) || null;
+  let lastStageY = 0, lastStageScale = 1;
+
+  function applySafeArea() {
+    if (!tg || !titleEl) return;
+    try {
+      const sa = tg.safeAreaInset || {};
+      const csa = tg.contentSafeAreaInset || {};
+      const topInset = (Number(sa.top) || 0) + (Number(csa.top) || 0);
+      if (topInset > 0 && lastStageScale > 0) {
+        const designTop = Math.max(24, (topInset - lastStageY) / lastStageScale + 12);
+        titleEl.style.top = `${designTop.toFixed(1)}px`;
+      } else {
+        titleEl.style.top = '24px';
+      }
+    } catch (e) {}
+  }
+
   // Масштабирование сцены под окно (9:16 целиком, по центру)
   function fitStage() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vv = window.visualViewport;
+    const vw = (vv && vv.width) || window.innerWidth;
+    const vh = (vv && vv.height) || window.innerHeight;
     const s = Math.min(vw / W, vh / H);
     const x = (vw - W * s) / 2;
     const y = (vh - H * s) / 2;
+    lastStageY = y;
+    lastStageScale = s;
     stage.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${s.toFixed(5)})`;
+    applySafeArea();
   }
   window.addEventListener('resize', fitStage);
   window.addEventListener('orientationchange', () => setTimeout(fitStage, 60));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
   fitStage();
 
-  // Telegram WebApp SDK (если страница открыта внутри Telegram)
   try {
-    const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
-      try { if (tg.setHeaderColor) tg.setHeaderColor('#150812'); } catch (e) {}
-      try { if (tg.setBackgroundColor) tg.setBackgroundColor('#150812'); } catch (e) {}
-      try {
-        if (tg.disableVerticalSwipes && tg.isVersionAtLeast && tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes();
-      } catch (e) {}
+      const ver = (v) => tg.isVersionAtLeast && tg.isVersionAtLeast(v);
+      try { if (tg.setHeaderColor) tg.setHeaderColor('#150710'); } catch (e) {}
+      try { if (tg.setBackgroundColor) tg.setBackgroundColor('#150710'); } catch (e) {}
+      try { if (tg.setBottomBarColor && ver('7.10')) tg.setBottomBarColor('#150710'); } catch (e) {}
+      try { if (tg.disableVerticalSwipes && ver('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
+      // На мобильных в Telegram Bot API 8.0+ открываем приложение во весь экран без шапки
+      const plat = String(tg.platform || '').toLowerCase();
+      const isMobile = plat === 'ios' || plat === 'android' || plat === 'android_x';
+      if (isMobile && tg.requestFullscreen && ver('8.0')) {
+        try { tg.requestFullscreen(); } catch (e) {}
+      }
+      if (tg.onEvent) {
+        try {
+          tg.onEvent('viewportChanged', () => setTimeout(fitStage, 30));
+          tg.onEvent('safeAreaChanged', applySafeArea);
+          tg.onEvent('contentSafeAreaChanged', applySafeArea);
+          tg.onEvent('fullscreenChanged', () => setTimeout(fitStage, 60));
+        } catch (e) {}
+      }
+      fitStage();
     }
   } catch (e) {}
 
@@ -1417,6 +1453,11 @@
   stage.addEventListener('click', () => {
     if (freeze) return;
     paused = !paused;
+    try {
+      if (tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
+    } catch (e) {}
   });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !freeze) { paused = !paused; e.preventDefault(); }
