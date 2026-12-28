@@ -123,8 +123,9 @@ body {
 }
 #title-cursor.off { visibility: hidden; }
 
-/* ---------- Карточка редактора ---------- */
+/* ---------- Карточка редактора (скрыта) ---------- */
 #editor {
+  display: none !important;
   position: absolute;
   left: 15px;
   top: 634px;
